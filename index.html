@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Laser Tag</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body tabindex="0">
+    <!-- Start Screen -->
+    <div id="start-screen" class="screen">
+        <div class="title-container">
+            <h1 class="game-title">NEON<br>LASER TAG</h1>
+            <p class="subtitle">First Person Arena Combat</p>
+        </div>
+        <div class="mode-selector">
+            <label>GAME MODE</label>
+            <div class="mode-buttons">
+                <button class="mode-btn active" id="battle-mode-btn">BATTLE</button>
+                <button class="mode-btn" id="target-mode-btn">TARGET PRACTICE</button>
+            </div>
+        </div>
+        <div class="control-selector">
+            <label>CONTROLS</label>
+            <div class="mode-buttons">
+                <button class="mode-btn active" id="keyboard-ctrl-btn">KEYBOARD</button>
+                <button class="mode-btn" id="touch-ctrl-btn">TOUCH</button>
+            </div>
+        </div>
+        <div class="enemy-selector" id="enemy-selector">
+            <label for="enemy-count">ENEMIES</label>
+            <div class="slider-container">
+                <button class="count-btn" id="decrease-btn">-</button>
+                <span id="enemy-count-display" class="count-display">1</span>
+                <button class="count-btn" id="increase-btn">+</button>
+            </div>
+            <input type="range" id="enemy-slider" min="1" max="20" value="1" class="neon-slider">
+        </div>
+        <button id="start-btn" class="neon-btn">START GAME</button>
+        <div class="highscore-display">
+            <h3>HIGH SCORES</h3>
+            <div class="highscore-row">
+                <span class="highscore-label">Battle:</span>
+                <span id="battle-highscore" class="highscore-value">0</span>
+            </div>
+            <div class="highscore-row">
+                <span class="highscore-label">Target:</span>
+                <span id="target-highscore" class="highscore-value">0</span>
+            </div>
+        </div>
+        <div class="controls-info">
+            <h3>CONTROLS</h3>
+            <p><span class="key">W A S D</span> Move</p>
+            <p><span class="key">MOUSE</span> Look Around</p>
+            <p><span class="key">CLICK</span> Fire Laser</p>
+            <p><span class="key">SPACE</span> Jump</p>
+            <p><span class="key">SHIFT</span> Sprint</p>
+            <p><span class="key">ESC</span> Pause</p>
+        </div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-top">
+            <div class="score-container">
+                <span class="label">SCORE</span>
+                <span id="score" class="value">0</span>
+            </div>
+            <div class="timer-container">
+                <span class="label">TIME</span>
+                <span id="timer" class="value">2:00</span>
+            </div>
+            <div class="hits-container">
+                <span class="label">HITS</span>
+                <span id="hits" class="value">0</span>
+            </div>
+        </div>
+        <div class="minimap-container">
+            <canvas id="minimap" width="150" height="150"></canvas>
+            <span class="minimap-label">RADAR</span>
+        </div>
+        <div class="health-bar-container">
+            <div class="health-bar">
+                <div id="health-fill" class="health-fill"></div>
+            </div>
+            <span class="health-label">SHIELD</span>
+        </div>
+        <div class="crosshair">
+            <div class="crosshair-dot"></div>
+            <div class="crosshair-line top"></div>
+            <div class="crosshair-line bottom"></div>
+            <div class="crosshair-line left"></div>
+            <div class="crosshair-line right"></div>
+        </div>
+        <div class="ammo-container">
+            <span class="label">ENERGY</span>
+            <div class="ammo-bar">
+                <div id="ammo-fill" class="ammo-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- On-screen movement controls -->
+    <div id="movement-controls">
+        <button id="move-up" class="move-btn">▲</button>
+        <div class="move-row">
+            <button id="move-left" class="move-btn">◀</button>
+            <button id="move-down" class="move-btn">▼</button>
+            <button id="move-right" class="move-btn">▶</button>
+        </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="screen hidden">
+        <h2>PAUSED</h2>
+        <button id="resume-btn" class="neon-btn">RESUME</button>
+        <button id="restart-btn" class="neon-btn secondary">RESTART</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen hidden">
+        <h2 id="gameover-title">GAME OVER</h2>
+        <div class="final-stats">
+            <p>Final Score: <span id="final-score">0</span></p>
+            <p>Enemies Tagged: <span id="final-hits">0</span></p>
+            <p>Accuracy: <span id="final-accuracy">0%</span></p>
+        </div>
+        <button id="playagain-btn" class="neon-btn">PLAY AGAIN</button>
+        <button id="mainmenu-btn" class="neon-btn secondary">MAIN MENU</button>
+    </div>
+
+    <!-- Hit Marker -->
+    <div id="hit-marker" class="hidden">
+        <svg viewBox="0 0 50 50" width="50" height="50">
+            <line x1="10" y1="10" x2="20" y2="20" stroke="#0ff" stroke-width="3"/>
+            <line x1="40" y1="10" x2="30" y2="20" stroke="#0ff" stroke-width="3"/>
+            <line x1="10" y1="40" x2="20" y2="30" stroke="#0ff" stroke-width="3"/>
+            <line x1="40" y1="40" x2="30" y2="30" stroke="#0ff" stroke-width="3"/>
+        </svg>
+    </div>
+
+    <!-- Damage Overlay -->
+    <div id="damage-overlay" class="hidden"></div>
+
+    <!-- Touch Controls -->
+    <div id="touch-controls" class="hidden">
+        <div id="joystick-zone">
+            <div id="joystick-base">
+                <div id="joystick-stick"></div>
+            </div>
+        </div>
+        <div id="look-zone"></div>
+        <button id="fire-btn">FIRE</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
