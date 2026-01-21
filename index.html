@@ -26,6 +26,7 @@
                 <button class="mode-btn active" id="keyboard-ctrl-btn">KEYBOARD</button>
                 <button class="mode-btn" id="touch-ctrl-btn">TOUCH</button>
             </div>
+            <button class="joystick-position-btn hidden" id="position-joystick-btn">📍 POSITION JOYSTICK</button>
         </div>
         <div class="enemy-selector" id="enemy-selector">
             <label for="enemy-count">ENEMIES</label>
@@ -100,15 +101,8 @@
         </div>
     </div>
 
-    <!-- On-screen movement controls -->
-    <div id="movement-controls">
-        <button id="move-up" class="move-btn">▲</button>
-        <div class="move-row">
-            <button id="move-left" class="move-btn">◀</button>
-            <button id="move-down" class="move-btn">▼</button>
-            <button id="move-right" class="move-btn">▶</button>
-        </div>
-    </div>
+    <!-- Menu button (visible during gameplay) -->
+    <button id="menu-btn" class="hidden">☰</button>
 
     <!-- Pause Screen -->
     <div id="pause-screen" class="screen hidden">
@@ -142,6 +136,18 @@
     <!-- Damage Overlay -->
     <div id="damage-overlay" class="hidden"></div>
 
+    <!-- Joystick Position Overlay -->
+    <div id="joystick-position-overlay" class="hidden">
+        <div class="position-instructions">TAP ANYWHERE TO PLACE JOYSTICK</div>
+        <div id="joystick-preview">
+            <div class="preview-base">
+                <div class="preview-stick"></div>
+            </div>
+        </div>
+        <button id="confirm-position-btn" class="neon-btn">CONFIRM</button>
+        <button id="cancel-position-btn" class="neon-btn secondary">CANCEL</button>
+    </div>
+
     <!-- Touch Controls -->
     <div id="touch-controls" class="hidden">
         <div id="joystick-zone">
@@ -150,7 +156,6 @@
             </div>
         </div>
         <div id="look-zone"></div>
-        <button id="fire-btn">FIRE</button>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>

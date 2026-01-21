@@ -137,6 +137,9 @@ let controlType = 'keyboard'; // 'keyboard' or 'touch'
 let touchJoystick = { active: false, startX: 0, startY: 0, currentX: 0, currentY: 0 };
 let touchLook = { active: false, lastX: 0, lastY: 0 };
 
+// Custom joystick position (null = default position)
+let customJoystickPosition = null;
+
 // Target practice hoops
 let hoops = [];
 let targetPracticeStartTime = 0;
@@ -919,13 +922,18 @@ function setupEventListeners() {
         controlType = 'keyboard';
         document.getElementById('keyboard-ctrl-btn').classList.add('active');
         document.getElementById('touch-ctrl-btn').classList.remove('active');
+        document.getElementById('position-joystick-btn').classList.add('hidden');
     });
 
     document.getElementById('touch-ctrl-btn').addEventListener('click', () => {
         controlType = 'touch';
         document.getElementById('touch-ctrl-btn').classList.add('active');
         document.getElementById('keyboard-ctrl-btn').classList.remove('active');
+        document.getElementById('position-joystick-btn').classList.remove('hidden');
     });
+
+    // Joystick positioning
+    setupJoystickPositioning();
 
     // Enemy count selector
     enemySlider.addEventListener('input', (e) => {
@@ -959,7 +967,7 @@ function setupEventListeners() {
 
     // Touch controls
     setupTouchControls();
-    setupMovementControls();
+    setupMenuButton();
 
     // Mouse
     document.addEventListener('mousemove', onMouseMove);
@@ -1109,60 +1117,123 @@ function onWindowResize() {
     renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
-function setupMovementControls() {
-    const moveUp = document.getElementById('move-up');
-    const moveDown = document.getElementById('move-down');
-    const moveLeft = document.getElementById('move-left');
-    const moveRight = document.getElementById('move-right');
+function setupMenuButton() {
+    const menuBtn = document.getElementById('menu-btn');
+    if (!menuBtn) return;
     
-    if (!moveUp) return;
+    menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (gameState.isPlaying && !gameState.isPaused) {
+            togglePause();
+        }
+    });
     
-    // Mouse events
-    moveUp.addEventListener('mousedown', () => { moveForward = true; });
-    moveUp.addEventListener('mouseup', () => { moveForward = false; });
-    moveUp.addEventListener('mouseleave', () => { moveForward = false; });
+    menuBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (gameState.isPlaying && !gameState.isPaused) {
+            togglePause();
+        }
+    });
+}
+
+function setupJoystickPositioning() {
+    const positionBtn = document.getElementById('position-joystick-btn');
+    const overlay = document.getElementById('joystick-position-overlay');
+    const preview = document.getElementById('joystick-preview');
+    const confirmBtn = document.getElementById('confirm-position-btn');
+    const cancelBtn = document.getElementById('cancel-position-btn');
     
-    moveDown.addEventListener('mousedown', () => { moveBackward = true; });
-    moveDown.addEventListener('mouseup', () => { moveBackward = false; });
-    moveDown.addEventListener('mouseleave', () => { moveBackward = false; });
+    if (!positionBtn || !overlay) return;
     
-    moveLeft.addEventListener('mousedown', () => { moveLeft_flag = true; });
-    moveLeft.addEventListener('mouseup', () => { moveLeft_flag = false; });
-    moveLeft.addEventListener('mouseleave', () => { moveLeft_flag = false; });
+    let tempPosition = null;
     
-    moveRight.addEventListener('mousedown', () => { moveRight_flag = true; });
-    moveRight.addEventListener('mouseup', () => { moveRight_flag = false; });
-    moveRight.addEventListener('mouseleave', () => { moveRight_flag = false; });
+    // Load saved position from localStorage
+    const saved = localStorage.getItem('joystickPosition');
+    if (saved) {
+        try {
+            customJoystickPosition = JSON.parse(saved);
+            positionBtn.textContent = '📍 REPOSITION JOYSTICK';
+        } catch (e) {}
+    }
     
-    // Touch events
-    moveUp.addEventListener('touchstart', (e) => { e.preventDefault(); moveForward = true; });
-    moveUp.addEventListener('touchend', () => { moveForward = false; });
+    // Open positioning overlay
+    positionBtn.addEventListener('click', () => {
+        overlay.classList.remove('hidden');
+        tempPosition = customJoystickPosition ? { ...customJoystickPosition } : null;
+        
+        // Position preview at current position or center
+        if (tempPosition) {
+            preview.style.left = tempPosition.x + 'px';
+            preview.style.top = tempPosition.y + 'px';
+            preview.style.transform = 'translate(-50%, -50%)';
+        } else {
+            // Default bottom-left position
+            preview.style.left = '90px';
+            preview.style.bottom = '90px';
+            preview.style.top = 'auto';
+            preview.style.transform = 'translate(-50%, 50%)';
+        }
+    });
     
-    moveDown.addEventListener('touchstart', (e) => { e.preventDefault(); moveBackward = true; });
-    moveDown.addEventListener('touchend', () => { moveBackward = false; });
+    // Handle tap/click on overlay to position joystick
+    overlay.addEventListener('click', (e) => {
+        if (e.target === confirmBtn || e.target === cancelBtn) return;
+        
+        tempPosition = { x: e.clientX, y: e.clientY };
+        preview.style.left = e.clientX + 'px';
+        preview.style.top = e.clientY + 'px';
+        preview.style.bottom = 'auto';
+        preview.style.transform = 'translate(-50%, -50%)';
+    });
     
-    moveLeft.addEventListener('touchstart', (e) => { e.preventDefault(); moveLeft_flag = true; });
-    moveLeft.addEventListener('touchend', () => { moveLeft_flag = false; });
+    overlay.addEventListener('touchstart', (e) => {
+        if (e.target === confirmBtn || e.target === cancelBtn) return;
+        e.preventDefault();
+        
+        const touch = e.touches[0];
+        tempPosition = { x: touch.clientX, y: touch.clientY };
+        preview.style.left = touch.clientX + 'px';
+        preview.style.top = touch.clientY + 'px';
+        preview.style.bottom = 'auto';
+        preview.style.transform = 'translate(-50%, -50%)';
+    });
     
-    moveRight.addEventListener('touchstart', (e) => { e.preventDefault(); moveRight_flag = true; });
-    moveRight.addEventListener('touchend', () => { moveRight_flag = false; });
+    // Confirm position
+    confirmBtn.addEventListener('click', () => {
+        if (tempPosition) {
+            customJoystickPosition = tempPosition;
+            localStorage.setItem('joystickPosition', JSON.stringify(customJoystickPosition));
+            positionBtn.textContent = '📍 REPOSITION JOYSTICK';
+        }
+        overlay.classList.add('hidden');
+    });
+    
+    // Cancel positioning
+    cancelBtn.addEventListener('click', () => {
+        overlay.classList.add('hidden');
+    });
 }
 
 // Additional movement flags for on-screen controls
 let moveLeft_flag = false;
 let moveRight_flag = false;
 
+// Track touch timing for tap-to-fire
+let touchStartTime = 0;
+let touchStartPos = { x: 0, y: 0 };
+
 function setupTouchControls() {
     const joystickZone = document.getElementById('joystick-zone');
     const joystickStick = document.getElementById('joystick-stick');
     const lookZone = document.getElementById('look-zone');
-    const fireBtn = document.getElementById('fire-btn');
 
-    if (!joystickZone || !lookZone || !fireBtn) return;
+    if (!joystickZone || !lookZone) return;
 
     // Joystick for movement
     joystickZone.addEventListener('touchstart', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         const touch = e.touches[0];
         const rect = joystickZone.getBoundingClientRect();
         touchJoystick.active = true;
@@ -1208,13 +1279,18 @@ function setupTouchControls() {
         moveRight = false;
     });
 
-    // Look zone for camera rotation
+    // Look zone for camera rotation AND tap-to-fire
     lookZone.addEventListener('touchstart', (e) => {
         e.preventDefault();
         const touch = e.touches[0];
         touchLook.active = true;
         touchLook.lastX = touch.clientX;
         touchLook.lastY = touch.clientY;
+        
+        // Track for tap detection
+        touchStartTime = performance.now();
+        touchStartPos.x = touch.clientX;
+        touchStartPos.y = touch.clientY;
     });
 
     lookZone.addEventListener('touchmove', (e) => {
@@ -1238,13 +1314,20 @@ function setupTouchControls() {
     lookZone.addEventListener('touchend', (e) => {
         e.preventDefault();
         touchLook.active = false;
-    });
-
-    // Fire button
-    fireBtn.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        if (gameState.isPlaying && !gameState.isPaused) {
-            shoot();
+        
+        // Check if this was a tap (short duration, minimal movement)
+        const touchDuration = performance.now() - touchStartTime;
+        const touch = e.changedTouches[0];
+        const moveDistance = Math.sqrt(
+            Math.pow(touch.clientX - touchStartPos.x, 2) + 
+            Math.pow(touch.clientY - touchStartPos.y, 2)
+        );
+        
+        // Fire if it was a quick tap with minimal movement
+        if (touchDuration < 200 && moveDistance < 20) {
+            if (gameState.isPlaying && !gameState.isPaused) {
+                shoot();
+            }
         }
     });
 }
@@ -1306,10 +1389,10 @@ function startGame() {
     document.body.classList.add('game-active');
     updateHUD();
 
-    // Show on-screen movement controls (for Safari compatibility)
-    const movementControls = document.getElementById('movement-controls');
-    if (movementControls) {
-        movementControls.classList.add('visible');
+    // Show menu button
+    const menuBtn = document.getElementById('menu-btn');
+    if (menuBtn) {
+        menuBtn.classList.remove('hidden');
     }
     
     // Setup controls based on control type
@@ -1327,6 +1410,19 @@ function startGame() {
         }, 200);
     } else {
         document.getElementById('touch-controls').classList.remove('hidden');
+        
+        // Apply custom joystick position if set
+        const joystickZone = document.getElementById('joystick-zone');
+        if (joystickZone && customJoystickPosition) {
+            joystickZone.style.left = (customJoystickPosition.x - 75) + 'px';
+            joystickZone.style.top = (customJoystickPosition.y - 75) + 'px';
+            joystickZone.style.bottom = 'auto';
+        } else if (joystickZone) {
+            // Reset to default position
+            joystickZone.style.left = '30px';
+            joystickZone.style.bottom = '30px';
+            joystickZone.style.top = 'auto';
+        }
     }
 
     // Start game timer
@@ -1402,9 +1498,9 @@ function goToMainMenu() {
     document.body.classList.remove('game-active');
     document.getElementById('touch-controls').classList.add('hidden');
     
-    // Hide movement controls
-    const movementControls = document.getElementById('movement-controls');
-    if (movementControls) movementControls.classList.remove('visible');
+    // Hide menu button
+    const menuBtn = document.getElementById('menu-btn');
+    if (menuBtn) menuBtn.classList.add('hidden');
 
     // Clear enemies and lasers
     gameState.enemies.forEach(e => scene.remove(e));
@@ -1431,6 +1527,10 @@ function endGame(survived) {
     document.exitPointerLock();
     document.body.classList.remove('game-active');
     document.getElementById('touch-controls').classList.add('hidden');
+    
+    // Hide menu button
+    const menuBtn = document.getElementById('menu-btn');
+    if (menuBtn) menuBtn.classList.add('hidden');
 
     hud.classList.add('hidden');
     gameoverScreen.classList.remove('hidden');
